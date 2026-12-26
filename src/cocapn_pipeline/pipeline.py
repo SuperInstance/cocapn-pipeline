@@ -35,13 +35,19 @@ class Pipeline:
         count = 0
         errors = 0
         start = time.monotonic()
-        for record in self.tap:
-            try:
-                transformed = self.transforms(record)
-                if transformed is not None:
-                    self.sink.write(transformed)
-                    count += 1
-            except Exception:
-                errors += 1
+        try:
+            for record in self.tap:
+                try:
+                    transformed = self.transforms(record)
+                    if transformed is not None:
+                        self.sink.write(transformed)
+                        count += 1
+                except Exception:
+                    errors += 1
+        finally:
+            # Everything written must be readable by the caller once run()
+            # returns.  File sinks are buffered, so without an explicit flush
+            # the output file would still be empty at this point.
+            self.sink.flush()
         duration = time.monotonic() - start
         return PipelineResult(count=count, errors=errors, duration=duration)
