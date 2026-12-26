@@ -14,6 +14,15 @@ class Sink(abc.ABC):
         """Write a single record."""
         ...
 
+    def flush(self) -> None:
+        """Push any buffered records to the destination.
+
+        Called by Pipeline.run() so that everything written is readable by the
+        caller as soon as the run finishes.  The default implementation does
+        nothing.
+        """
+        pass
+
     def close(self) -> None:
         """Optional cleanup."""
         pass
@@ -36,6 +45,9 @@ class FileSink(Sink):
     def write(self, record: Dict[str, Any]) -> None:
         self._fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
+    def flush(self) -> None:
+        self._fh.flush()
+
     def close(self) -> None:
         self._fh.close()
 
@@ -50,6 +62,9 @@ class JSONLSink(Sink):
 
     def write(self, record: Dict[str, Any]) -> None:
         self._fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    def flush(self) -> None:
+        self._fh.flush()
 
     def close(self) -> None:
         self._fh.close()
